@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clicker Simulator</title>
+  <style>
+    :root{
+      --bg1:#0f172a;
+      --bg2:#1e293b;
+      --panel:#111827cc;
+      --text:#f8fafc;
+      --muted:#cbd5e1;
+      --accent:#22c55e;
+      --accent2:#60a5fa;
+      --danger:#f43f5e;
+      --gold:#facc15;
+      --border:#334155;
+      --shadow:0 18px 45px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top left, #1d4ed8 0%, transparent 28%),
+        radial-gradient(circle at bottom right, #16a34a 0%, transparent 24%),
+        linear-gradient(135deg,var(--bg1),var(--bg2));
+      min-height:100vh;
+    }
+    .wrap{
+      max-width:1200px;
+      margin:0 auto;
+      padding:24px;
+    }
+    .hero{
+      text-align:center;
+      margin-bottom:20px;
+    }
+    .hero h1{
+      margin:0 0 8px;
+      font-size:clamp(2rem,4vw,3.2rem);
+      letter-spacing:.02em;
+    }
+    .hero p{
+      margin:0;
+      color:var(--muted);
+      font-size:1rem;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns:1.15fr .85fr;
+      gap:20px;
+    }
+    @media (max-width: 920px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background:var(--panel);
+      border:1px solid rgba(148,163,184,.2);
+      border-radius:24px;
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .main{
+      padding:24px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+      margin-bottom:20px;
+    }
+    .stat{
+      padding:14px;
+      background:rgba(15,23,42,.55);
+      border:1px solid var(--border);
+      border-radius:18px;
+    }
+    .stat .label{
+      font-size:.82rem;
+      color:var(--muted);
+      margin-bottom:5px;
+    }
+    .stat .value{
+      font-size:1.45rem;
+      font-weight:800;
+    }
+    .click-zone{
+      position:relative;
+      margin:20px auto 10px;
+      width:min(340px,80vw);
+      aspect-ratio:1/1;
+      display:grid;
+      place-items:center;
+    }
+    .planet{
+      width:100%;
+      height:100%;
+      border:none;
+      border-radius:50%;
+      cursor:pointer;
+      color:white;
+      font-size:1.5rem;
+      font-weight:900;
+      letter-spacing:.04em;
+      background:
+        radial-gradient(circle at 30% 30%, #86efac, #22c55e 35%, #15803d 75%, #14532d 100%);
+      box-shadow:
+        0 0 0 12px rgba(255,255,255,.05),
+        0 18px 40px rgba(34,197,94,.35),
+        inset 0 -18px 30px rgba(0,0,0,.28);
+      transition:transform .06s ease, filter .2s ease;
+      user-select:none;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .planet:hover{filter:brightness(1.05)}
+    .planet:active{transform:scale(.96)}
+    .floating{
+      position:absolute;
+      font-weight:900;
+      pointer-events:none;
+      text-shadow:0 2px 10px rgba(0,0,0,.35);
+      animation:floatUp .9s ease forwards;
+      font-size:1.4rem;
+    }
+    @keyframes floatUp{
+      0%{opacity:0; transform:translate(-50%,0) scale(.8)}
+      15%{opacity:1}
+      100%{opacity:0; transform:translate(-50%,-90px) scale(1.15)}
+    }
+    .sidebar{
+      padding:20px;
+    }
+    .section-title{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    .section-title h2{
+      margin:0;
+      font-size:1.2rem;
+    }
+    .small{
+      color:var(--muted);
+      font-size:.88rem;
+    }
+    .shop{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .item{
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px;
+      background:rgba(15,23,42,.55);
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:12px;
+      align-items:center;
+    }
+    .item h3{
+      margin:0 0 4px;
+      font-size:1rem;
+    }
+    .item p{
+      margin:0;
+      color:var(--muted);
+      font-size:.9rem;
+      line-height:1.35;
+    }
+    .meta{
+      margin-top:8px;
+      font-size:.86rem;
+      color:#e2e8f0;
+    }
+    .buy-btn, .control-btn{
+      border:none;
+      border-radius:14px;
+      padding:10px 14px;
+      cursor:pointer;
+      font-weight:800;
+      color:white;
+      background:linear-gradient(135deg,var(--accent2),#2563eb);
+      transition:transform .05s ease, opacity .2s ease, filter .2s ease;
+    }
+    .buy-btn:hover, .control-btn:hover{filter:brightness(1.08)}
+    .buy-btn:active, .control-btn:active{transform:translateY(1px)}
+    .buy-btn[disabled]{
+      opacity:.45;
+      cursor:not-allowed;
+      filter:none;
+    }
+    .footer-controls{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      justify-content:center;
+      margin-top:18px;
+    }
+    .control-btn.secondary{
+      background:linear-gradient(135deg,#64748b,#334155);
+    }
+    .control-btn.warn{
+      background:linear-gradient(135deg,#fb7185,var(--danger));
+    }
+    .tips{
+      margin-top:16px;
+      padding:14px;
+      border-radius:16px;
+      background:rgba(15,23,42,.5);
+      border:1px solid var(--border);
+      color:var(--muted);
+      line-height:1.5;
+      font-size:.92rem;
+    }
+    .achievement{
+      margin-top:14px;
+      padding:12px 14px;
+      border:1px solid rgba(250,204,21,.35);
+      background:rgba(250,204,21,.08);
+      border-radius:16px;
+      color:#fde68a;
+      font-weight:700;
+      min-height:48px;
+    }
+    .pill{
+      display:inline-block;
+      margin-left:8px;
+      padding:4px 8px;
+      border-radius:999px;
+      background:rgba(250,204,21,.16);
+      color:var(--gold);
+      font-size:.8rem;
+      font-weight:800;
+      vertical-align:middle;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>⚡ Clicker Simulator</h1>
+      <p>Click, earn coins, buy upgrades, and build unstoppable passive income.</p>
+    </div>
+
+    <div class="grid">
+      <section class="card main">
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Coins</div>
+            <div class="value" id="coins">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Per Click</div>
+            <div class="value" id="perClick">1</div>
+          </div>
+          <div class="stat">
+            <div class="label">Per Second</div>
+            <div class="value" id="perSecond">0</div>
+          </div>
+        </div>
+
+        <div class="click-zone" id="clickZone">
+          <button class="planet" id="clickButton" aria-label="Click to earn coins">
+            CLICK
+          </button>
+        </div>
+
+        <div class="achievement" id="achievement">
+          First goal: reach 100 coins.
+        </div>
+
+        <div class="footer-controls">
+          <button class="control-btn secondary" id="saveBtn">Save</button>
+          <button class="control-btn secondary" id="loadBtn">Load</button>
+          <button class="control-btn warn" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="tips">
+          Tip: Buy <strong>click upgrades</strong> early, then mix in <strong>auto income</strong> so coins keep flowing even when you're not clicking.
+        </div>
+      </section>
+
+      <aside class="card sidebar">
+        <div class="section-title">
+          <h2>Shop <span class="pill">Upgrades</span></h2>
+          <div class="small">Prices scale after each purchase</div>
+        </div>
+        <div class="shop" id="shop"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const format = (num) => {
+      if (num < 1000) return Math.floor(num).toString();
+      const units = ["K","M","B","T","Qa","Qi"];
+      let unitIndex = -1;
+      let value = num;
+      while (value >= 1000 && unitIndex < units.length - 1) {
+        value /= 1000;
+        unitIndex++;
+      }
+      return value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2) + units[unitIndex];
+    };
+
+    const baseItems = [
+      { id:"glove", name:"Power Glove", desc:"+1 coin per click", baseCost:15, type:"click", value:1, owned:0, growth:1.18 },
+      { id:"mouse", name:"Turbo Mouse", desc:"+5 coins per click", baseCost:100, type:"click", value:5, owned:0, growth:1.22 },
+      { id:"robot", name:"Mini Robot", desc:"+1 coin per second", baseCost:50, type:"auto", value:1, owned:0, growth:1.16 },
+      { id:"factory", name:"Coin Factory", desc:"+8 coins per second", baseCost:300, type:"auto", value:8, owned:0, growth:1.23 },
+      { id:"lab", name:"Quantum Lab", desc:"+25 coins per click", baseCost:900, type:"click", value:25, owned:0, growth:1.26 },
+      { id:"satellite", name:"Orbital Satellite", desc:"+40 coins per second", baseCost:1800, type:"auto", value:40, owned:0, growth:1.28 },
+    ];
+
+    let state = {
+      coins: 0,
+      totalClicks: 0,
+      items: structuredClone(baseItems)
+    };
+
+    const coinsEl = document.getElementById("coins");
+    const perClickEl = document.getElementById("perClick");
+    const perSecondEl = document.getElementById("perSecond");
+    const clickButton = document.getElementById("clickButton");
+    const clickZone = document.getElementById("clickZone");
+    const shopEl = document.getElementById("shop");
+    const achievementEl = document.getElementById("achievement");
+
+    function getPerClick() {
+      return 1 + state.items
+        .filter(item => item.type === "click")
+        .reduce((sum, item) => sum + item.value * item.owned, 0);
+    }
+
+    function getPerSecond() {
+      return state.items
+        .filter(item => item.type === "auto")
+        .reduce((sum, item) => sum + item.value * item.owned, 0);
+    }
+
+    function getCost(item) {
+      return Math.floor(item.baseCost * Math.pow(item.growth, item.owned));
+    }
+
+    function maybeAchievement() {
+      const c = state.coins;
+      if (c >= 100000) achievementEl.textContent = "🏆 Legend status unlocked: 100K+ coins.";
+      else if (c >= 10000) achievementEl.textContent = "🔥 Huge milestone: 10K+ coins.";
+      else if (c >= 1000) achievementEl.textContent = "⭐ Nice. You broke 1,000 coins.";
+      else if (c >= 100) achievementEl.textContent = "✅ First goal complete: 100 coins reached.";
+      else achievementEl.textContent = "First goal: reach 100 coins.";
+    }
+
+    function renderShop() {
+      shopEl.innerHTML = "";
+      state.items.forEach(item => {
+        const cost = getCost(item);
+        const canBuy = state.coins >= cost;
+
+        const card = document.createElement("div");
+        card.className = "item";
+        card.innerHTML = `
+          <div>
+            <h3>${item.name}</h3>
+            <p>${item.desc}</p>
+            <div class="meta">Owned: ${item.owned} · Cost: ${format(cost)}</div>
+          </div>
+          <div>
+            <button class="buy-btn" ${canBuy ? "" : "disabled"} data-id="${item.id}">Buy</button>
+          </div>
+        `;
+        shopEl.appendChild(card);
+      });
+
+      document.querySelectorAll(".buy-btn").forEach(btn => {
+        btn.addEventListener("click", () => buyItem(btn.dataset.id));
+      });
+    }
+
+    function render() {
+      coinsEl.textContent = format(state.coins);
+      perClickEl.textContent = format(getPerClick());
+      perSecondEl.textContent = format(getPerSecond());
+      renderShop();
+      maybeAchievement();
+    }
+
+    function createFloatingText(text, x, y) {
+      const el = document.createElement("div");
+      el.className = "floating";
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      clickZone.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    function clickEarn(e) {
+      const amount = getPerClick();
+      state.coins += amount;
+      state.totalClicks += 1;
+
+      const rect = clickZone.getBoundingClientRect();
+      const x = (e?.clientX ? e.clientX - rect.left : rect.width / 2);
+      const y = (e?.clientY ? e.clientY - rect.top : rect.height / 2);
+      createFloatingText(`+${format(amount)}`, x, y);
+      render();
+    }
+
+    function buyItem(id) {
+      const item = state.items.find(i => i.id === id);
+      const cost = getCost(item);
+      if (state.coins < cost) return;
+      state.coins -= cost;
+      item.owned += 1;
+      render();
+    }
+
+    function saveGame() {
+      localStorage.setItem("clicker-sim-save", JSON.stringify(state));
+      achievementEl.textContent = "💾 Game saved.";
+    }
+
+    function loadGame() {
+      const raw = localStorage.getItem("clicker-sim-save");
+      if (!raw) {
+        achievementEl.textContent = "No save found yet.";
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.items) {
+          state = parsed;
+          render();
+          achievementEl.textContent = "📂 Save loaded.";
+        }
+      } catch {
+        achievementEl.textContent = "Save file was corrupted.";
+      }
+    }
+
+    function resetGame() {
+      if (!confirm("Reset all progress?")) return;
+      state = {
+        coins: 0,
+        totalClicks: 0,
+        items: structuredClone(baseItems)
+      };
+      render();
+      achievementEl.textContent = "Progress reset.";
+    }
+
+    clickButton.addEventListener("click", clickEarn);
+    document.getElementById("saveBtn").addEventListener("click", saveGame);
+    document.getElementById("loadBtn").addEventListener("click", loadGame);
+    document.getElementById("resetBtn").addEventListener("click", resetGame);
+
+    setInterval(() => {
+      const income = getPerSecond();
+      if (income > 0) {
+        state.coins += income / 4;
+        render();
+      }
+    }, 250);
+
+    loadGame();
+    render();
+  </script>
+</body>
+</html>
